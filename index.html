@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sopa de letras</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #FFE6E1, #FFB3C6);
+      color: #3B1F2B;
+    }
+    .game-container {
+      background: #FFF5F2;
+      border-radius: 16px;
+      padding: 1.5rem;
+      max-width: 900px;
+      width: 100%;
+      margin: 1rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.15);
+      border: 1px solid #FFB3C6;
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      text-align: center;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 1.2rem;
+      color: #3B1F2B;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      opacity: 0.8;
+      margin-bottom: 0.75rem;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    .status-bar span {
+      opacity: 0.9;
+    }
+    #board {
+      display: grid;
+      gap: 4px;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .cell {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #FFE6E1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
+      box-shadow: 0 0 0 1px rgba(255, 179, 198, 0.8);
+      color: #3B1F2B;
+    }
+    .cell:hover {
+      transform: translateY(-1px);
+      background: #FFD4DC;
+    }
+    .cell.selected {
+      background: #FF8A9A;
+      color: #FFF5F2;
+      box-shadow: 0 0 0 2px rgba(255, 138, 154, 0.9);
+    }
+    .cell.found {
+      background: #5AD29A;
+      color: #022c16;
+      cursor: default;
+      box-shadow: 0 0 0 2px rgba(90, 210, 154, 0.9);
+    }
+    .word-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      justify-content: center;
+      font-size: 0.9rem;
+    }
+    .word-list li {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+    .word-list li.word-found {
+      text-decoration: line-through;
+      opacity: 0.4;
+    }
+    #message {
+      text-align: center;
+      min-height: 1.2em;
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 230, 225, 0.94);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .overlay.hidden {
+      display: none;
+    }
+    .overlay-content {
+      background: #FFF5F2;
+      padding: 2rem 2.5rem;
+      border-radius: 18px;
+      text-align: center;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
+      border: 1px solid #FFB3C6;
+    }
+    .overlay-content h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.8rem;
+      color: #3B1F2B;
+    }
+    .overlay-content p {
+      margin: 0.25rem 0;
+    }
+    .btn {
+      margin-top: 1rem;
+      padding: 0.5rem 1.4rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn-primary {
+      background: #FF8A9A;
+      color: #FFF5F2;
+    }
+    @media (max-width: 600px) {
+      .cell {
+        width: 26px;
+        height: 26px;
+        font-size: 0.85rem;
+      }
+      .game-container {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>Sopa de letras</h1>
+    <div class="subtitle">Encuentra todas las palabras para pasar al siguiente nivel.</div>
+
+    <div class="status-bar">
+      <span id="level-label">Nivel 1 de 4</span>
+      <span id="puzzle-title"></span>
+    </div>
+
+    <div id="board"></div>
+
+    <ul id="word-list" class="word-list"></ul>
+    <div id="message"></div>
+  </div>
+
+  <div id="final-message" class="overlay hidden">
+    <div class="overlay-content">
+      <h2>Natali</h2>
+      <p>Gracias por jugar conmigo.</p>
+      <p>La verdadera pregunta es:</p>
+      <p style="font-size: 1.4rem; margin-top: 0.75rem;">
+        <strong>¿Quieres ser mi novia?</strong>
+      </p>
+
+      <button class="btn btn-primary"
+              onclick="document.getElementById('final-message').classList.add('hidden')">
+        Cerrar
+      </button>
+    </div>
+  </div>
+
+  <script>
+  const puzzles = [
+    {
+      title: "Stranger Things",
+      rows: 12,
+      cols: 12,
+      words: [
+        { text: "DEMOGORGON", startRow: 1, startCol: 1, direction: "RIGHT" },
+        { text: "HAWKINS",    startRow: 0, startCol: 0, direction: "DOWN" },
+        { text: "VECNA",      startRow: 5, startCol: 7, direction: "DOWN_LEFT" }
+      ]
+    },
+    {
+      title: "It",
+      rows: 12,
+      cols: 12,
+      words: [
+        { text: "PENNYWISE", startRow: 2, startCol: 2, direction: "RIGHT" },
+        { text: "DERRY",     startRow: 5, startCol: 0, direction: "DOWN" },
+        { text: "IT",        startRow: 0, startCol: 11, direction: "DOWN" }
+      ]
+    },
+    {
+      title: "The Vampire Diaries",
+      rows: 12,
+      cols: 12,
+      words: [
+        { text: "SALVATORE",   startRow: 1, startCol: 1,  direction: "RIGHT" },
+        { text: "MYSTICFALLS", startRow: 0, startCol: 11, direction: "DOWN" },
+        { text: "GILBERT",     startRow: 11, startCol: 0, direction: "UP_RIGHT" }
+      ]
+    },
+    {
+      title: "Nivel final",
+      rows: 9,
+      cols: 9,
+      words: [
+        // NATALI horizontal
+        { text: "NATALI",  startRow: 0, startCol: 1, direction: "RIGHT" },
+        // QUIERES horizontal
+        { text: "QUIERES", startRow: 1, startCol: 1, direction: "RIGHT" },
+        // SER vertical
+        { text: "SER",     startRow: 2, startCol: 3, direction: "RIGHT" },
+        // MI vertical
+        { text: "MI",      startRow: 3, startCol: 5, direction: "RIGHT" },
+        // NOVIA diagonal ↘
+        { text: "NOVIA",   startRow: 4, startCol: 2, direction: "RIGHT" }
+      ]
+    }
+  ];
+
+  const directions = {
+    RIGHT:      [0,  1],
+    LEFT:       [0, -1],
+    DOWN:       [1,  0],
+    UP:        [-1,  0],
+    DOWN_RIGHT:[1,  1],
+    DOWN_LEFT: [1, -1],
+    UP_RIGHT: [-1,  1],
+    UP_LEFT:  [-1, -1]
+  };
+
+  let currentIndex = 0;
+  let currentPuzzle = null;
+  let selectionStart = null;
+
+  function initPuzzle(index) {
+    currentIndex = index;
+    currentPuzzle = JSON.parse(JSON.stringify(puzzles[index]));
+    prepareGrid();
+    renderPuzzle();
+    updateStatus();
+    showMessage("Pulsa la primera y la última letra de cada palabra.");
+  }
+
+  function prepareGrid() {
+    const { rows, cols } = currentPuzzle;
+    const grid = Array.from({ length: rows }, () =>
+      Array.from({ length: cols }, () => null)
+    );
+
+    currentPuzzle.words.forEach(word => {
+      word.text = word.text.toUpperCase();
+      word.cells = [];
+      word.found = false;
+      const [dr, dc] = directions[word.direction];
+
+      for (let i = 0; i < word.text.length; i++) {
+        const r = word.startRow + dr * i;
+        const c = word.startCol + dc * i;
+
+        if (r < 0 || r >= rows || c < 0 || c >= cols) {
+          console.error("Palabra fuera de la cuadrícula:", word.text);
+          return;
+        }
+
+        const letter = word.text[i];
+        const existing = grid[r][c];
+        if (existing && existing !== letter) {
+          console.error("Conflicto al colocar", word.text, "en", r, c);
+        }
+        grid[r][c] = letter;
+        word.cells.push({ row: r, col: c });
+      }
+    });
+
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (!grid[r][c]) {
+          const rnd = alphabet[Math.floor(Math.random() * alphabet.length)];
+          grid[r][c] = rnd;
+        }
+      }
+    }
+    currentPuzzle.grid = grid;
+  }
+
+  function renderPuzzle() {
+    const board = document.getElementById("board");
+    const wordList = document.getElementById("word-list");
+    const puzzleTitle = document.getElementById("puzzle-title");
+    const { rows, cols, grid, words } = currentPuzzle;
+    const isLast = currentIndex === puzzles.length - 1;
+
+    board.innerHTML = "";
+    board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        cell.dataset.letter = grid[r][c];
+        cell.textContent = grid[r][c];
+        cell.addEventListener("click", handleCellClick);
+        board.appendChild(cell);
+      }
+    }
+
+    wordList.innerHTML = "";
+    if (!isLast) {
+      wordList.style.display = "flex";
+      words.forEach(w => {
+        const li = document.createElement("li");
+        li.textContent = w.text;
+        li.dataset.word = w.text;
+        wordList.appendChild(li);
+      });
+    } else {
+      wordList.style.display = "none"; // última sopa sin lista
+    }
+
+    puzzleTitle.textContent = isLast ? "" : currentPuzzle.title;
+  }
+
+  function updateStatus() {
+    const label = document.getElementById("level-label");
+    label.textContent = `Nivel ${currentIndex + 1} de ${puzzles.length}`;
+  }
+
+  function handleCellClick(event) {
+    const cell = event.currentTarget;
+    if (cell.classList.contains("found")) return;
+
+    if (!selectionStart) {
+      clearSelection();
+      selectionStart = cell;
+      cell.classList.add("selected");
+      return;
+    }
+
+    const start = selectionStart;
+    const end = cell;
+    selectionStart = null;
+
+    const startRow = parseInt(start.dataset.row, 10);
+    const startCol = parseInt(start.dataset.col, 10);
+    const endRow   = parseInt(end.dataset.row, 10);
+    const endCol   = parseInt(end.dataset.col, 10);
+
+    const dRow = endRow - startRow;
+    const dCol = endCol - startCol;
+
+    const stepRow = Math.sign(dRow);
+    const stepCol = Math.sign(dCol);
+
+    const absRow = Math.abs(dRow);
+    const absCol = Math.abs(dCol);
+
+    // debe ser horizontal, vertical o diagonal
+    if (!(startRow === endRow || startCol === endCol || absRow === absCol)) {
+      clearSelection();
+      return;
+    }
+
+    const pathCells = [];
+    let r = startRow;
+    let c = startCol;
+
+    while (true) {
+      const el = document.querySelector(
+        `.cell[data-row="${r}"][data-col="${c}"]`
+      );
+      if (el) pathCells.push(el);
+      if (r === endRow && c === endCol) break;
+      r += stepRow;
+      c += stepCol;
+    }
+
+    clearSelection();
+    pathCells.forEach(el => el.classList.add("selected"));
+    evaluateSelection(pathCells);
+  }
+
+  function clearSelection() {
+    document
+      .querySelectorAll(".cell.selected")
+      .forEach(el => el.classList.remove("selected"));
+  }
+
+  function evaluateSelection(pathCells) {
+    const positions = pathCells.map(el => ({
+      row: parseInt(el.dataset.row, 10),
+      col: parseInt(el.dataset.col, 10)
+    }));
+
+    const word = findMatchingWord(positions);
+
+    if (word) {
+      word.found = true;
+      pathCells.forEach(el => {
+        el.classList.remove("selected");
+        el.classList.add("found");
+      });
+      const li = document.querySelector(`li[data-word="${word.text}"]`);
+      if (li) li.classList.add("word-found");
+      showMessage(`Encontraste "${word.text}".`);
+
+      if (currentPuzzle.words.every(w => w.found)) {
+        handlePuzzleComplete();
+      }
+    } else {
+      setTimeout(() => {
+        pathCells.forEach(el => el.classList.remove("selected"));
+      }, 300);
+    }
+  }
+
+  function findMatchingWord(selectedPositions) {
+    for (const word of currentPuzzle.words) {
+      if (word.found) continue;
+      if (positionsEqual(selectedPositions, word.cells)) {
+        return word;
+      }
+    }
+    return null;
+  }
+
+  function positionsEqual(a, b) {
+    if (a.length !== b.length) return false;
+    const setA = new Set(a.map(p => `${p.row},${p.col}`));
+    for (const p of b) {
+      if (!setA.has(`${p.row},${p.col}`)) return false;
+    }
+    return true;
+  }
+
+  function handlePuzzleComplete() {
+    if (currentIndex < puzzles.length - 1) {
+      showMessage("¡Nivel completado! Cargando la siguiente sopa de letras…");
+      setTimeout(() => {
+        initPuzzle(currentIndex + 1);
+      }, 1300);
+    } else {
+      showMessage("");
+      const overlay = document.getElementById("final-message");
+      overlay.classList.remove("hidden");
+    }
+  }
+
+  function showMessage(text) {
+    document.getElementById("message").textContent = text;
+  }
+
+  // Iniciar juego
+  initPuzzle(0);
+</script>
+
+</body>
+</html>
